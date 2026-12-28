@@ -45,7 +45,7 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
         if (OperatingSystem.IsWindows())
         {
-            // We need the process to have it's own console so we can send it signals, otherwise it will receive the signals sent to the daemon too
+            // We need the process to have its own console so we can send it signals, otherwise it will receive the signals sent to the daemon too
             processInfo.CreateNoWindow = true;
         }
         else
@@ -382,7 +382,7 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
     /// </summary>
     /// <param name="ctrlEvent">The ctrl event to send to windows processes</param>
     /// <param name="signal">The posix signal to send to posix processes</param>
-    /// <returns>Whateevr the sending was successful</returns>
+    /// <returns>Whether the sending was successful</returns>
     private bool SendSignal(Process process, WindowsCtrlEvent ctrlEvent, PosixSignal signal)
     {
         if (!OperatingSystem.IsWindows()) return process.SafeHandle.Signal(signal);
@@ -404,7 +404,7 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
             var run = Process.RunAndCaptureText(psi, timeout: TimeSpan.FromSeconds(5));
 
-            if (run.ExitStatus.ExitCode != 0)
+            if (run.ExitStatus.Canceled || run.ExitStatus.ExitCode != 0)
             {
                 LogFailedSendCtrlEvent(_logger, ctrlEvent, process.Id, run.StandardError);
                 return false;
@@ -412,8 +412,9 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
             return true;
         }
-        catch (OperationCanceledException)
+        catch (Exception exception)
         {
+            LogFailedSendCtrlEvent(_logger, ctrlEvent, process.Id, exception.Message);
             return false;
         }
     }

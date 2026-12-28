@@ -7,7 +7,7 @@ using Windows.Win32.Foundation;
 namespace Hexus.Daemon.Interop;
 
 [SupportedOSPlatform("windows")]
-internal class Win32
+internal static class Win32
 {
     public unsafe static int CtrlEventHelperMain(string ctrlEventStr, string pidStr)
     {
@@ -45,7 +45,7 @@ internal class Win32
     }
 
     // The signal will reach ourself too, so we need to ignore it.
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvStdcall) })]
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static BOOL CtrlEventHandler(uint _ctrlType) => true;
 }
 
