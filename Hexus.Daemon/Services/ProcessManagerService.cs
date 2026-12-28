@@ -6,7 +6,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using Windows.Win32.System.Console;
 
 namespace Hexus.Daemon.Services;
 
@@ -30,12 +29,10 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
             FileName = application.Executable,
             Arguments = application.Arguments,
             WorkingDirectory = application.WorkingDirectory,
-            CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = true,
-            StartDetached = true,
-            // We need to disable the UTF8 BOM or else applications will have a `EF BB BF` byte sequence at the start of the input and output
+            // We need to disable the UTF8 BOM or else applications will have a `EF BB BF` byte sequence at the start of the input
             StandardOutputEncoding = ProcessLogsService.Utf8EncodingWithoutBom,
             StandardErrorEncoding = ProcessLogsService.Utf8EncodingWithoutBom,
             StandardInputEncoding = ProcessLogsService.Utf8EncodingWithoutBom,
@@ -45,6 +42,24 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
         foreach (var (key, value) in application.EnvironmentVariables)
             processInfo.Environment.Add(key, value);
+
+        if (OperatingSystem.IsWindows())
+        {
+            // We need the process to have its own console so we can send it signals, otherwise it will receive the signals sent to the daemon too
+            processInfo.CreateNoWindow = true;
+        }
+        else
+        {
+            // We need to start detached on Linux or else the processes will get daemon signals too
+            processInfo.StartDetached = true;
+        }
+
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+        {
+            // There shouldn't be processes left after the daemon itself closes.
+            //  so on supported platforms we set the process to be killed when the parent exits, so we don't have to handle this ourselves
+            processInfo.KillOnParentExit = true;
+        }
 
         var (process, error) = SpawnProcess(processInfo);
 
@@ -336,8 +351,8 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
         try
         {
-            // If in 30 seconds the process doesn't get killed (it has handled the SIGINT signal and not exited) then force stop it
-            if (process.SendSignal(WindowsCtrlType.CtrlC, PosixSignal.SIGINT) && process.WaitForExit(TimeSpan.FromSeconds(30)))
+            // If we fail to send the signal or it takes more than 30 seconds to exit, we force stop the process
+            if (SendSignal(process, WindowsCtrlEvent.CtrlC, PosixSignal.SIGINT) && process.WaitForExit(TimeSpan.FromSeconds(30)))
                 return;
 
             process.Kill(true);
@@ -356,6 +371,52 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
             // Fallback to the .NET build-in Kernel call to force stop the process
             process.Kill(true);
+        }
+    }
+
+    /// <summary>
+    /// Send signal to the process.
+    ///
+    /// On Windows this will send a CTRL event by spawning a helper process that attaches to the target process console and sends the event.
+    /// On POSIX this will send the signal directly to the process.
+    /// </summary>
+    /// <param name="ctrlEvent">The ctrl event to send to windows processes</param>
+    /// <param name="signal">The posix signal to send to posix processes</param>
+    /// <returns>Whether the sending was successful</returns>
+    private bool SendSignal(Process process, WindowsCtrlEvent ctrlEvent, PosixSignal signal)
+    {
+        if (!OperatingSystem.IsWindows()) return process.SafeHandle.Signal(signal);
+
+        var selfExe = Environment.ProcessPath ?? throw new InvalidOperationException("Unable to get the current process path");
+
+        try
+        {
+            var psi = new ProcessStartInfo(selfExe, ["--internal-windows-ctrl-event", ctrlEvent.ToString("D"), process.Id.ToString()])
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+
+                // The helper will detach from the console if we fail to do so, but since we can avoid to spawn the console at all we do it
+                StartDetached = true,
+                // The helper shouldn't outlive the daemon, so in case that would happen we kill it too
+                KillOnParentExit = true,
+            };
+
+            var run = Process.RunAndCaptureText(psi, timeout: TimeSpan.FromSeconds(5));
+
+            if (run.ExitStatus.Canceled || run.ExitStatus.ExitCode != 0)
+            {
+                var error = string.IsNullOrWhiteSpace(run.StandardError) ? "Helper process timed out" : run.StandardError;
+                LogFailedSendCtrlEvent(_logger, ctrlEvent, process.Id, error);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception exception)
+        {
+            LogFailedSendCtrlEvent(_logger, ctrlEvent, process.Id, exception.Message);
+            return false;
         }
     }
 
@@ -485,4 +546,7 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
     [LoggerMessage(LogLevel.Debug, "Unable to stop process!")]
     private static partial void LogFailedApplicationStop(ILogger logger, Exception exception);
+
+    [LoggerMessage(LogLevel.Warning, "Failed to send CTRL event {CtrlEvent} to process {ProcessId}: {Error}")]
+    private static partial void LogFailedSendCtrlEvent(ILogger logger, WindowsCtrlEvent ctrlEvent, int processId, string error);
 }
