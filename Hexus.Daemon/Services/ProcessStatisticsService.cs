@@ -77,7 +77,19 @@ internal sealed class ProcessStatisticsService(ProcessManagerService processMana
 
     private static IEnumerable<Process> Traverse(int pid, IReadOnlyDictionary<int, IEnumerable<int>> processIds)
     {
-        yield return Process.GetProcessById(pid);
+        Process? proc = null;
+        try
+        {
+            proc = Process.GetProcessById(pid);
+        }
+        catch (ArgumentException)
+        {
+        }
+
+        if (proc is not null)
+            yield return proc;
+        else
+            yield break;
 
         if (!processIds.TryGetValue(pid, out var childrenIds)) yield break;
 

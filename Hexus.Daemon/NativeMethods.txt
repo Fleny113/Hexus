@@ -3,10 +3,12 @@ CreateToolhelp32Snapshot
 Process32First
 Process32Next
 
-// Used for sending signals
-OpenProcess
-CreateRemoteThread
+// Used by the helper to send CTRL events
+FreeConsole
+AttachConsole
+SetConsoleCtrlHandler
+GenerateConsoleCtrlEvent
 
-// Used to retrieve the CtrlRoutine from the kernel32.dll
-GetModuleHandle
-GetProcAddress
+// Ctrl events
+CTRL_C_EVENT
+CTRL_BREAK_EVENT

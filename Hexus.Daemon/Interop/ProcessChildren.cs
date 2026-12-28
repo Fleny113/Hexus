@@ -1,6 +1,6 @@
 using System.Runtime.Versioning;
+using Windows.Win32;
 using Windows.Win32.System.Diagnostics.ToolHelp;
-using Win32 = Windows.Win32;
 
 namespace Hexus.Daemon.Interop;
 
@@ -24,7 +24,7 @@ internal static class ProcessChildren
     private static IEnumerable<ProcessInfo> GetChildProcessesWindows(uint parentId)
     {
         // While the docs says that this 0 will make the snapshot to start from the current process, since we use SnapProcess, it doesn't.
-        using var processSnap = Win32.PInvoke.CreateToolhelp32Snapshot_SafeHandle(CREATE_TOOLHELP_SNAPSHOT_FLAGS.TH32CS_SNAPPROCESS, 0);
+        using var processSnap = PInvoke.CreateToolhelp32Snapshot_SafeHandle(CREATE_TOOLHELP_SNAPSHOT_FLAGS.TH32CS_SNAPPROCESS, 0);
 
         if (processSnap.IsInvalid)
             yield break;
@@ -37,7 +37,7 @@ internal static class ProcessChildren
             processEntity.dwSize = (uint)sizeof(PROCESSENTRY32);
         }
 
-        if (!Win32.PInvoke.Process32First(processSnap, ref processEntity))
+        if (!PInvoke.Process32First(processSnap, ref processEntity))
             yield break;
 
         do
@@ -52,7 +52,7 @@ internal static class ProcessChildren
                 ProcessId = (int)processEntity.th32ProcessID,
                 ParentProcessId = (int)processEntity.th32ParentProcessID,
             };
-        } while (Win32.PInvoke.Process32Next(processSnap, ref processEntity));
+        } while (PInvoke.Process32Next(processSnap, ref processEntity));
     }
 
     [SupportedOSPlatform("linux")]
