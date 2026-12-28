@@ -1,25 +1,28 @@
 # Hexus
 
 [![.NET build status](https://github.com/Fleny113/Hexus/actions/workflows/dotnet.yml/badge.svg?branch=main&event=push)](https://github.com/Fleny113/Hexus/actions/workflows/dotnet.yml)
-![](https://img.shields.io/badge/.NET-10.0-purple)
+![](https://img.shields.io/badge/.NET-11-purple)
 
-Hexus is a process manager built using .NET 10 designed to work on Linux and Windows seamlessly while being nice and simple to use
+Hexus is a process manager built using .NET 11 designed to work on Linux and Windows seamlessly while being nice and simple to use
 
 ## Features
 
 - Performant
-- Supports sending CTRL + C (SIGINT) signals on both Linux and Windows
+- Supports sending POSIX signals and Windows CTRL Events
 - All the logs are in a single place ready to be read with timestamps and type of output
 - Keeps track of the complete usage of resources of an application, including child processes
 - Has a nice and simple CLI to use to manage all your applications
-- Can autogenerate the startup scripts for you to customize based on your needs for Windows (Windows Task Scheduler) and Linux (systemd)
+- Can autogenerate the startup scripts for Windows and Linux
 - Exposes both socket and (optional) HTTP port for the requests to the daemon, _under windows sockets are supported_
 
-<!-- TODO: When ready to release 0.6 add a note noting that the config has to be migrated -->
+> [!WARNING]
+> This is the README for Hexus 0.6, the latest release is 0.5.1.
+>
+> In Hexus 0.6 the config has changed, see [the migration section](#old-hexus-config-yaml-based-config)
 
 ## Installation
 
-Download the binary from the latest CI release below or compile it using the [`.NET 10`](https://get.dot.net/10) SDK.
+Download the binary from the latest CI release below or compile it using the [`.NET 11`](https://get.dot.net/10) SDK.
 
 |      OS       |                                                                                                     Self-contained                                                                                                     |                                                                                            Runtime dependent                                                                                             |
 |:-------------:|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
@@ -32,7 +35,7 @@ Download the binary from the latest CI release below or compile it using the [`.
 
 If you want to compile the binary for yourself you need to install:
 
-- [`.NET 10`](https://get.dot.net/10) SDK
+- [`.NET 11`](https://get.dot.net/11) SDK
 - `ASP.NET Core`, usually bundled with the SDK
 
 To create a release build to use run the following command after have cloned the repo and being in the top directory
@@ -53,16 +56,16 @@ If you want to add `hexusd` to the startup you can use the `hexus startup` comma
 
 > [!TIP]
 > When the command of `hexus startup` is redirected it won't output the decorations around the text to be easier to use the script/service that it creates
-
-> [!NOTE]
-> Hexus only supports Windows task scheduler and systemd unit services as startup scripts so using another platform will require you to set it up manually.
+>
+> Hexus will only generate scripts for the Windows task scheduler and systemd unit services, however runinng `hexusd` as a Windows Service is supported but you have to set it up manually.
 
 #### New application
 
-To create a new application you can use the `new` command or create the `appName.toml` file in the applications/ directory in the hexus config directory.
+To create a new application you can use the `new` command or create the `appName.toml` file in the applications/ directory in the hexus config directory.                                         Media Player: music.youtube (NixieTube)
+                                         Media: Furnomelo - Factorio Theme but it's JAZZ - 01:06 / 02:11 (50%) [Playing]
 
 ```sh
-hexus new <name> <exe> [... <args>] [<flags>]
+hexus new <name> <exe> [<...args>] [<flags>]
 ```
 
 After you create the application you will be asked if you want to open the configuration in the editor: not all configurations are available as flags to the `new` command, only the most common are.
@@ -75,7 +78,7 @@ For more details on the application toml configuration see [the configuration se
 To list all the application currently configured you can use the `list` command
 
 ```sh
-hexus list
+hexus list # or just "hexus"
 ```
 
 The list command will provide some basic information on the application, but you can use the `info` command with the name of the application to get some more info on it.
