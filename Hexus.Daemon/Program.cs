@@ -8,8 +8,8 @@ using NReco.Logging.File;
 const string reloadConfigOnChangeEnvVar = "ASPNETCORE_hostBuilder__reloadConfigOnChange";
 
 // Sending ctrl events on Windows requires us to be attached to the same console as the target process.
-//  This is very annoying to do without a helper process as the console we ourselfs are attached to will get disposed,
-//  so to avoid this we spawn ourselfs in a special mode that acts as a helper to send ctrl events.
+//  This is very annoying to do without a helper process as the console we ourselves are attached to will get disposed,
+//  so to avoid this we spawn ourselves in a special mode that acts as a helper to send ctrl events.
 if (OperatingSystem.IsWindows() && args is ["--internal-windows-ctrl-event", var ctrlEvent, var pid])
 {
     return Win32.CtrlEventHelperMain(ctrlEvent, pid);

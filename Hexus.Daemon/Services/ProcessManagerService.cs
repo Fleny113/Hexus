@@ -406,7 +406,8 @@ internal partial class ProcessManagerService(ILoggerFactory loggerFactory, Proce
 
             if (run.ExitStatus.Canceled || run.ExitStatus.ExitCode != 0)
             {
-                LogFailedSendCtrlEvent(_logger, ctrlEvent, process.Id, run.StandardError);
+                var error = string.IsNullOrWhiteSpace(run.StandardError) ? "Helper process timed out" : run.StandardError;
+                LogFailedSendCtrlEvent(_logger, ctrlEvent, process.Id, error);
                 return false;
             }
 
