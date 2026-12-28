@@ -237,7 +237,7 @@ Hexus allows you to migrate your current pm2 applications saved in the `dump.pm2
 
 ## Limitations
 
-- MacOS is not supported as Hexus needs to get the child processes for an application to calculate the correct RAM and CPU usages, and I don't have anything to test how to get them.
+- MacOS is not supported: hexus interacts with the system apis, and I don't have any MacOS machine to test these interactions
 
 ## License
 
