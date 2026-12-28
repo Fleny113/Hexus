@@ -171,7 +171,7 @@ On Windows setting the `XDG_RUNTIME_DIR` will not be ignored and that path will 
 The configuration is split in multiple files in the TOML format.
 
 Intervals can be specified with the following format: `[<hours>h] [<minutes>m] [<seconds>s]`. Example: `5s`
-Byte sizes can be specified with the following format: `<size>[unit]B`. Example: `5GB`
+Byte sizes can be specified with the following format: `<size>[unit][B]`. Example: `5G`, `4KB`
 
 > [!NOTE]
 > The configuration directory and state directory will have a `.dev` suffix when run in development. The `.dev` suffix is enabled if `DOTNET_ENVIRONMENT` is `Development`

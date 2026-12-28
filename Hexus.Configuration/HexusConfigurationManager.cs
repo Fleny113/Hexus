@@ -280,6 +280,6 @@ public sealed partial class HexusConfigurationManager
         return result is not -1;
     }
 
-    [GeneratedRegex(@"^\s*(\d+)\s*(|K|M|G)B\s*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(\d+)\s*(|K|M|G)B?\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex ByteSizeRegex();
 }
